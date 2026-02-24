@@ -6,6 +6,7 @@
 
 ## 📖 Book Overview
 
+Generative AI has grown from a specialized research area into one of the most powerful fields in technology. This book takes readers step by step:
 
 1. **Foundations & Math:**  
    - Probability, statistics, and information theory for generative modeling  
