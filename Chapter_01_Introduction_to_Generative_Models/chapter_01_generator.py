@@ -12,13 +12,22 @@ def run_biggan():
     module_path = 'https://tfhub.dev/deepmind/biggan-deep-256/1'
     
     print(f"Loading BigGAN module from: {module_path}")
-    # Load the module using legacy TF1 Hub API
-    module = hub.Module(module_path)
+    # Load the module using the recommended TF Hub API for TF1 modules
+    module = hub.load(module_path)
     
-    # Prepare inputs: z (noise), y (class), and truncation
-    inputs = {k: tf.placeholder(v.dtype, v.get_shape().as_list(), k) 
-              for k, v in module.get_input_info_dict().items()}
-    output = module(inputs)
+    # Define placeholders for the BigGAN inputs (z, y, and truncation)
+    # The BigGAN-deep model expects 'z' (noise, shape [batch_size, 128]),
+    # 'y' (class, shape [batch_size, 1000]), and 'truncation' (scalar float).
+    z_placeholder = tf.placeholder(tf.float32, [1, 128], name='z_input')
+    y_placeholder = tf.placeholder(tf.float32, [1, 1000], name='y_input')
+    truncation_placeholder = tf.placeholder(tf.float32, [], name='truncation_input')
+
+    # Get the concrete function for the 'default' signature and pass the placeholders
+    output = module.signatures['default'](
+        z=z_placeholder, 
+        y=y_placeholder, 
+        truncation=truncation_placeholder
+    )
 
     # ImageNet class 817 is "sports car"
     car_class = 817 
@@ -37,10 +46,13 @@ def run_biggan():
         print("Generating image...")
         
         samples = sess.run(output, feed_dict={
-            inputs['z']: z_data,
-            inputs['y']: y_data,
-            inputs['truncation']: truncation
+            z_placeholder: z_data,
+            y_placeholder: y_data,
+            truncation_placeholder: truncation
         })
+
+        # Extract the image tensor from the dictionary output
+        samples = samples['default']
 
         # Post-process: Convert [-1, 1] range to [0, 255] uint8
         samples = (samples + 1.0) / 2.0
